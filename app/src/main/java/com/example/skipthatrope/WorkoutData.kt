@@ -2,6 +2,11 @@ package com.example.skipthatrope
 
 import android.content.Context
 import kotlin.math.roundToInt
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.text.DateFormat
+import java.util.Date
 
 /** One finished workout. */
 data class WorkoutResult(
@@ -9,6 +14,7 @@ data class WorkoutResult(
     val calories: Int,
     val jumps: Int,
     val timestamp: Long,
+    val weightKg: Float,   // weight used for the calorie estimate, will make it available to different weight at different times, depending on the user's info
 )
 
 /**
@@ -17,6 +23,17 @@ data class WorkoutResult(
  * using approximate values from the Compendium of Physical Activities: --> https://pacompendium.com/ > Reference
  *   under 100/min -> 8.3,  100-120/min -> 11.8,  over 120/min -> 12.3
  */
+
+fun metFor(jumpsPerMinute: Float): Float = when {
+    jumpsPerMinute < 100f -> 8.8f
+    jumpsPerMinute <= 120f -> 11.8f
+    else -> 12.3f
+}
+fun intensityLabel(jumpsPerMinute: Float): String = when {
+    jumpsPerMinute < 100f -> "SLOW"
+    jumpsPerMinute <= 120f -> "MODERATE"
+    else -> "FAST"
+}
 fun estimateCalories(jumps: Int, seconds: Int, weightKg: Float): Int {
     if (jumps == 0 || seconds == 0) return 0
     val jumpsPerMinute = jumps * 60f / seconds
@@ -34,7 +51,13 @@ fun formatTime(totalSeconds: Int): String {
     return "%02d:%02d".format(minutes, seconds)
 }
 
-// Saves the user's info and last workout on the phone (no account needed for now, as explained in the documentation)
+fun formatDate(timestamp: Long, style: Int = DateFormat.MEDIUM): String =
+    DateFormat.getDateInstance(style).format(Date(timestamp))
+
+fun formatTimeOfDay(timestamp: Long): String =
+    DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(timestamp))
+
+// Saves the user's info and last workout on the phone (no account needed)
 class AppStorage(context: Context) {
 
     private val prefs = context.getSharedPreferences("skip_that_rope", Context.MODE_PRIVATE)
@@ -47,31 +70,46 @@ class AppStorage(context: Context) {
         get() = prefs.getFloat(KEY_WEIGHT, 70f)
         set(value) = prefs.edit().putFloat(KEY_WEIGHT, value).apply()
 
+    /** Adds a workout to the history (newest first). */
     fun saveWorkout(workout: WorkoutResult) {
-        prefs.edit()
-            .putInt(KEY_SECONDS, workout.seconds)
-            .putInt(KEY_CALORIES, workout.calories)
-            .putInt(KEY_JUMPS, workout.jumps)
-            .putLong(KEY_TIMESTAMP, workout.timestamp)
-            .apply()
+        val updated = listOf(workout) + allWorkouts()
+        val array = JSONArray()
+        updated.forEach { w ->
+            array.put(
+                JSONObject()
+                    .put("seconds", w.seconds)
+                    .put("calories", w.calories)
+                    .put("jumps", w.jumps)
+                    .put("timestamp", w.timestamp)
+                    .put("weight", w.weightKg.toDouble()),
+            )
+        }
+        prefs.edit().putString(KEY_HISTORY, array.toString()).apply()
     }
 
-    fun lastWorkout(): WorkoutResult? {
-        if (!prefs.contains(KEY_TIMESTAMP)) return null
-        return WorkoutResult(
-            seconds = prefs.getInt(KEY_SECONDS, 0),
-            calories = prefs.getInt(KEY_CALORIES, 0),
-            jumps = prefs.getInt(KEY_JUMPS, 0),
-            timestamp = prefs.getLong(KEY_TIMESTAMP, 0L),
-        )
+    /** All saved workouts, newest first. */
+    fun allWorkouts(): List<WorkoutResult> {
+        val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { i ->
+                val o = array.getJSONObject(i)
+                WorkoutResult(
+                    seconds = o.getInt("seconds"),
+                    calories = o.getInt("calories"),
+                    jumps = o.getInt("jumps"),
+                    timestamp = o.getLong("timestamp"),
+                    weightKg = o.getDouble("weight").toFloat(),
+                )
+            }
+        } catch (e: JSONException) {
+            emptyList()
+        }
     }
 
     private companion object {
         const val KEY_NAME = "user_name"
         const val KEY_WEIGHT = "weight_kg"
-        const val KEY_SECONDS = "last_seconds"
-        const val KEY_CALORIES = "last_calories"
-        const val KEY_JUMPS = "last_jumps"
-        const val KEY_TIMESTAMP = "last_timestamp"
+        const val KEY_HISTORY = "workout_history"
     }
 }

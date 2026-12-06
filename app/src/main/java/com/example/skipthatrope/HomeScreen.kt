@@ -47,10 +47,10 @@ fun HomeScreen(
     lastWorkout: WorkoutResult?,
     onSaveProfile: (name: String, weightKg: Float) -> Unit,
     onStartWorkout: () -> Unit,
+    onMoreInfo: () -> Unit,
 ) {
     // With no login, ask for name and weight once, the first time the app opens
     var showProfileDialog by remember { mutableStateOf(userName.isBlank()) }
-    var showMoreInfo by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -128,7 +128,7 @@ fun HomeScreen(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Button(
-                    onClick = { showMoreInfo = true },
+                    onClick = onMoreInfo,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = SlateGray, contentColor = Color.Black),
                 ) {
@@ -167,14 +167,6 @@ fun HomeScreen(
                 showProfileDialog = false
             },
             onDismiss = { showProfileDialog = false },
-        )
-    }
-
-    if (showMoreInfo) {
-        MoreInfoDialog(
-            lastWorkout = lastWorkout,
-            weightKg = weightKg,
-            onDismiss = { showMoreInfo = false },
         )
     }
 }
@@ -227,40 +219,15 @@ private fun ProfileDialog(
     )
 }
 
-@Composable
-private fun MoreInfoDialog(
-    lastWorkout: WorkoutResult?,
-    weightKg: Float,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Last workout details") },
-        text = {
-            if (lastWorkout == null) {
-                Text("No workouts yet. Start your first one!")
-            } else {
-                val pace = if (lastWorkout.seconds > 0) lastWorkout.jumps * 60f / lastWorkout.seconds else 0f
-                val date = DateFormat.getDateTimeInstance().format(Date(lastWorkout.timestamp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Date: $date")
-                    Text("Average pace: ${pace.toInt()} jumps per minute")
-                    Text("Weight used for calories: ${weightKg.toInt()} kg")
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
-}
-
 @Preview(showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeScreenPreview() {
     HomeScreen(
         userName = "Me",
         weightKg = 80f,
-        lastWorkout = WorkoutResult(seconds = 323, calories = 52, jumps = 640, timestamp = 0L),
+        lastWorkout = WorkoutResult(seconds = 323, calories = 52, jumps = 640, timestamp = 0L, weightKg = 80f),
         onSaveProfile = { _, _ -> },
         onStartWorkout = {},
+        onMoreInfo = {},
     )
 }

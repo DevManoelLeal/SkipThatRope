@@ -138,6 +138,7 @@ fun WorkoutScreen(
                             calories = calories,
                             jumps = jumps,
                             timestamp = System.currentTimeMillis(),
+                            weightKg = weightKg,
                         ),
                     )
                 },

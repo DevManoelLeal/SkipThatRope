@@ -12,8 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.skipthatrope.ui.theme.SkipThatRopeTheme
 
-// The activities we have for now, might change in the next milestone depending on how the app looks in the finished version
-enum class Screen { Login, Home, Workout }
+// The activities of the app
+enum class Screen { Login, Home, Workout, History, Detail }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,11 +28,15 @@ class MainActivity : ComponentActivity() {
                 var screen by rememberSaveable { mutableStateOf(Screen.Login) }
                 var userName by remember { mutableStateOf(storage.userName) }
                 var weightKg by remember { mutableStateOf(storage.weightKg) }
-                var lastWorkout by remember { mutableStateOf(storage.lastWorkout()) }
+                var history by remember { mutableStateOf(storage.allWorkouts()) }
 
-                // Back during a workout returns to Home (DISCARD WORKOUT)
-                BackHandler(enabled = screen == Screen.Workout) {
-                    screen = Screen.Home
+                // Which page of the list and which workout are open (kept when going back)
+                var historyPage by rememberSaveable { mutableStateOf(0) }
+                var selectedIndex by rememberSaveable { mutableStateOf(0) }
+
+                // System back button: Detail -> list, list/workout -> Home
+                BackHandler(enabled = screen in listOf(Screen.Workout, Screen.History, Screen.Detail)) {
+                    screen = if (screen == Screen.Detail) Screen.History else Screen.Home
                 }
 
                 when (screen) {
@@ -43,7 +47,7 @@ class MainActivity : ComponentActivity() {
                     Screen.Home -> HomeScreen(
                         userName = userName,
                         weightKg = weightKg,
-                        lastWorkout = lastWorkout,
+                        lastWorkout = history.firstOrNull(),
                         onSaveProfile = { name, weight ->
                             userName = name
                             weightKg = weight
@@ -51,17 +55,45 @@ class MainActivity : ComponentActivity() {
                             storage.weightKg = weight
                         },
                         onStartWorkout = { screen = Screen.Workout },
+                        onMoreInfo = {
+                            historyPage = 0
+                            screen = Screen.History
+                        },
                     )
 
                     Screen.Workout -> WorkoutScreen(
                         weightKg = weightKg,
                         onFinish = { result ->
                             storage.saveWorkout(result)
-                            lastWorkout = result
+                            history = storage.allWorkouts()
                             screen = Screen.Home
                         },
                         onCancel = { screen = Screen.Home },
                     )
+
+                    Screen.History -> HistoryScreen(
+                        workouts = history,
+                        page = historyPage,
+                        onPageChange = { historyPage = it },
+                        onOpenWorkout = { index ->
+                            selectedIndex = index
+                            screen = Screen.Detail
+                        },
+                        onBackToHome = { screen = Screen.Home },
+                    )
+
+                    Screen.Detail -> {
+                        val workout = history.getOrNull(selectedIndex)
+                        if (workout == null) {
+                            screen = Screen.History
+                        } else {
+                            WorkoutDetailScreen(
+                                workout = workout,
+                                onBackToList = { screen = Screen.History },
+                                onBackToHome = { screen = Screen.Home },
+                            )
+                        }
+                    }
                 }
             }
         }
