@@ -17,8 +17,7 @@ import kotlin.math.sqrt
  * (the phone is being handled or waved around, not carried by a jumping body),
  * the spike is ignored. I need to prevent cheating or regular unwanted inputs.
  *
- * Works best with the phone in a pocket or strapped to the armband type of thingy, as originally mentioned to you on email.
- * The thresholds below are starting values, I need to test and change as required.
+ * Works best with the phone in a pocket or strapped to the armband type of thingy
  */
 class JumpDetector(
     context: Context,
