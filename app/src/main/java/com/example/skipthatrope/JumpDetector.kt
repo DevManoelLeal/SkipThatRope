@@ -31,7 +31,7 @@ class JumpDetector(
 
     val isAvailable: Boolean get() = accelerometer != null
 
-    private var smoothedG = 1f          // acceleration in g,  smoothed
+    private var smoothedG = 1f          // acceleration in g, smoothed
     private var rotationRate = 0f       // rad/s from the gyroscope
     private var armed = true            // ready to detect the next landing
     private var lastJumpTime = 0L
