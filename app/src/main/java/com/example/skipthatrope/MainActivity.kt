@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
                 var userName by remember { mutableStateOf(storage.userName) }
                 var weightKg by remember { mutableStateOf(storage.weightKg) }
                 var history by remember { mutableStateOf(storage.allWorkouts()) }
+                var profileImage by remember { mutableStateOf(ProfileImage.load(applicationContext)) }
 
                 // Which page of the list and which workout are open (kept when going back)
                 var historyPage by rememberSaveable { mutableStateOf(0) }
@@ -48,6 +49,16 @@ class MainActivity : ComponentActivity() {
                         userName = userName,
                         weightKg = weightKg,
                         lastWorkout = history.firstOrNull(),
+                        profileImage = profileImage,
+                        onPhotoPicked = { uri ->
+                            if (ProfileImage.save(applicationContext, uri)) {
+                                profileImage = ProfileImage.load(applicationContext)
+                            }
+                        },
+                        onRemovePhoto = {
+                            ProfileImage.delete(applicationContext)
+                            profileImage = null
+                        },
                         onSaveProfile = { name, weight ->
                             userName = name
                             weightKg = weight
@@ -91,6 +102,11 @@ class MainActivity : ComponentActivity() {
                                 workout = workout,
                                 onBackToList = { screen = Screen.History },
                                 onBackToHome = { screen = Screen.Home },
+                                onDelete = {
+                                    storage.deleteWorkout(selectedIndex)
+                                    history = storage.allWorkouts()
+                                    screen = Screen.History
+                                },
                             )
                         }
                     }

@@ -15,8 +15,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,12 +33,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 
+private val DeleteRed = Color(0xFFB3261E)
+private val DeleteBackground = Color(0xFFFFC9C9)
+
 @Composable
 fun WorkoutDetailScreen(
     workout: WorkoutResult,
     onBackToList: () -> Unit,
     onBackToHome: () -> Unit,
+    onDelete: () -> Unit,
 ) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
     val pace = if (workout.seconds > 0) workout.jumps * 60f / workout.seconds else 0f
 
     val details = listOf(
@@ -57,6 +71,7 @@ fun WorkoutDetailScreen(
                 listOf(
                     "Back to list" to onBackToList,
                     "Home" to onBackToHome,
+                    "Delete workout" to { showDeleteDialog = true },
                 ),
             )
         }
@@ -94,6 +109,33 @@ fun WorkoutDetailScreen(
                 }
             }
         }
+
+        Button(
+            onClick = { showDeleteDialog = true },
+            modifier = Modifier.padding(vertical = 16.dp),
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(containerColor = DeleteBackground, contentColor = DeleteRed),
+        ) {
+            Text("DELETE WORKOUT", fontFamily = BodyFont, fontSize = 14.sp)
+        }
+    }
+
+    // Ask before deleting so it can't happen by accident - IMPORTANT -
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete this workout?") },
+            text = { Text("It will be removed from your history. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDelete()
+                }) { Text("Delete", color = DeleteRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -104,5 +146,6 @@ private fun WorkoutDetailPreview() {
         workout = WorkoutResult(323, 52, 640, System.currentTimeMillis(), 70f),
         onBackToList = {},
         onBackToHome = {},
+        onDelete = {},
     )
 }

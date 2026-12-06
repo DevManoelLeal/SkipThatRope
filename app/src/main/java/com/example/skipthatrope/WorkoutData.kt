@@ -37,12 +37,7 @@ fun intensityLabel(jumpsPerMinute: Float): String = when {
 fun estimateCalories(jumps: Int, seconds: Int, weightKg: Float): Int {
     if (jumps == 0 || seconds == 0) return 0
     val jumpsPerMinute = jumps * 60f / seconds
-    val met = when {
-        jumpsPerMinute < 100f -> 8.8f
-        jumpsPerMinute <= 120f -> 11.8f
-        else -> 12.3f
-    }
-    return (met * weightKg * (seconds / 3600f)).roundToInt()
+    return (metFor(jumpsPerMinute) * weightKg * (seconds / 3600f)).roundToInt()
 }
 
 fun formatTime(totalSeconds: Int): String {
@@ -72,9 +67,22 @@ class AppStorage(context: Context) {
 
     /** Adds a workout to the history (newest first). */
     fun saveWorkout(workout: WorkoutResult) {
-        val updated = listOf(workout) + allWorkouts()
+        writeHistory(listOf(workout) + allWorkouts())
+    }
+
+    /** Removes the workout at [index] (0 = newest e.g.) from the history. */
+    fun deleteWorkout(index: Int) {
+        val workouts = allWorkouts().toMutableList()
+        if (index in workouts.indices) {
+            workouts.removeAt(index)
+            writeHistory(workouts)
+        }
+    }
+
+
+    private fun writeHistory(workouts: List<WorkoutResult>) {
         val array = JSONArray()
-        updated.forEach { w ->
+        workouts.forEach { w ->
             array.put(
                 JSONObject()
                     .put("seconds", w.seconds)

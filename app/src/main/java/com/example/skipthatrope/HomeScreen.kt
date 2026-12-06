@@ -1,6 +1,13 @@
 package com.example.skipthatrope
 
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,26 +38,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun HomeScreen(
     userName: String,
     weightKg: Float,
     lastWorkout: WorkoutResult?,
+    profileImage: Bitmap?,
+    onPhotoPicked: (Uri) -> Unit,
+    onRemovePhoto: () -> Unit,
     onSaveProfile: (name: String, weightKg: Float) -> Unit,
     onStartWorkout: () -> Unit,
     onMoreInfo: () -> Unit,
 ) {
     // With no login, ask for name and weight once, the first time the app opens
     var showProfileDialog by remember { mutableStateOf(userName.isBlank()) }
+
+    // Opens the system photo picker (no storage permission NEEDED)
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPhotoPicked(uri)
+    }
+    val launchPicker = {
+        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
 
     Column(
         modifier = Modifier
@@ -62,23 +81,40 @@ fun HomeScreen(
     ) {
         // Hamburger menu (top-left)
         Row(Modifier.fillMaxWidth().padding(start = 8.dp)) {
-            HamburgerMenu(listOf("Edit profile" to { showProfileDialog = true }))
+            val menuItems = buildList<Pair<String, () -> Unit>> {
+                add("Edit profile" to { showProfileDialog = true })
+                add("Change photo" to { launchPicker() })
+                if (profileImage != null) add("Remove photo" to onRemovePhoto)
+            }
+            HamburgerMenu(menuItems)
         }
 
-        // Photo placeholder
+        // Profile photo: tap it to choose one from the gallery
         Box(
             modifier = Modifier
                 .size(120.dp)
-                .background(SlateGray, CircleShape),
+                .clip(CircleShape)
+                .background(SlateGray)
+                .clickable { launchPicker() },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "USER’S PHOTO",
-                fontFamily = DisplayFont,
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center,
-                color = Color.Black,
-            )
+            if (profileImage != null) {
+                val imageBitmap = remember(profileImage) { profileImage.asImageBitmap() }
+                Image(
+                    bitmap = imageBitmap,
+                    contentDescription = "Profile photo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Text(
+                    text = "TAP TO ADD PHOTO",
+                    fontFamily = DisplayFont,
+                    fontSize = 18.sp,
+                    textAlign = TextAlign.Center,
+                    color = Color.Black,
+                )
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -226,6 +262,9 @@ private fun HomeScreenPreview() {
         userName = "Me",
         weightKg = 80f,
         lastWorkout = WorkoutResult(seconds = 323, calories = 52, jumps = 640, timestamp = 0L, weightKg = 80f),
+        profileImage = null,
+        onPhotoPicked = {},
+        onRemovePhoto = {},
         onSaveProfile = { _, _ -> },
         onStartWorkout = {},
         onMoreInfo = {},
