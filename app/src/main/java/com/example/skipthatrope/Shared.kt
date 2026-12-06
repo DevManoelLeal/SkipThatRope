@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 internal val Cream = Color(0xFFFFFDF0)
 internal val TitleYellow = Color(0xFFFFC800)
 internal val TitleShadow = Color(0xFF7B2D2D)
-internal val GlowGreen = Color(0xFF3DDC84)
+internal val GlowGreen = Color(0xFF15B45C)
 internal val TaglineGreen = Color(0xFFB9F6CA)
 internal val BulletGreen = Color(0xFFC8F7D8)
 internal val BrandGreen = Color(0xFF00B84A)
@@ -31,7 +31,7 @@ internal val Lime = Color(0xFFDEFF8F)
 internal val SkyBlue = Color(0xFFC0F4FF)
 internal val SlateGray = Color(0xFFC8D0D9)
 
-// Fonts to be here [Change later on, I need to decide on fonts yet]
+// Fonts to be here, can be changed to any other font
 internal val TaglineFont: FontFamily = FontFamily.SansSerif
 internal val BodyFont: FontFamily = FontFamily.SansSerif
 internal val DisplayFont: FontFamily = FontFamily.SansSerif
